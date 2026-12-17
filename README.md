@@ -1,0 +1,25 @@
+# Life hub
+
+Übersichts-App für meine Einzel-Apps. Jede App bleibt eigenständig, der Hub ist der Startbildschirm: Kacheln mit Sprungmarken in die Apps und Tageszahlen, die er direkt aus den Apps liest.
+
+Live: https://skircheis-dot.github.io/lifehub/
+
+## Wie der Zugriff funktioniert
+
+Alle Apps laufen unter `skircheis-dot.github.io`. Damit teilen sie sich den Browser-Speicher, und der Hub kann auf demselben Gerät lesen, was die Apps gespeichert haben. Er liest nur, er schreibt nichts.
+
+| App | Speicher-Schlüssel | Was der Hub zeigt |
+|---|---|---|
+| Promillerechner | `promillerechner` | Gramm pro Woche (4 Wochen), letzter Abend |
+| Resteverwerter | `rv-diary`, `rv1` | kcal heute, offene Einkaufsliste |
+| Trainingsplan | `trainingsplan_v1` | Einheiten diese Woche |
+
+Neue App: einen Eintrag in `APPS` in `index.html` ergänzen.
+
+## Geplant
+
+Querverbindungen zwischen den Apps (Essen → Promille, Getränke-kcal → Ernährungstagebuch, Training → Kalorienbudget).
+
+## Änderungen
+
+**0.1.0 (17.12.2026)** Erste Konzeptfassung

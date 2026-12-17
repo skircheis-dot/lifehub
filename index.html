@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Life hub</title>
+<meta name="claude:search" content="Eine Übersichts-App, die eigenständige Alltags-Apps an einem Ort bündelt: große Kacheln mit Sprungmarken in die einzelnen Bereiche und darunter Tageszahlen, die direkt aus den Apps gelesen werden. Jede App bleibt für sich nutzbar, der Hub dient als Startbildschirm und Schaltzentrale. Auch Dashboard, Launcher oder Startseite.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f2ec,#0e0f12);--card:light-dark(#ffffff,#1a1b20);--soft:light-dark(#e9e6de,#25262c);
+--ink:light-dark(#121214,#f3f1ec);--mute:light-dark(#66645e,#a09d96);--line:light-dark(#dedad0,#2c2d33);
+--hero:#16302b;--hero-ink:#eef6ee;
+--fh:"Archivo","Arial Narrow",system-ui,sans-serif;--fb:"Inter",system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--fb);overflow-x:clip}
+h1,h2,h3{font-family:var(--fh);font-stretch:112%;font-weight:850;line-height:1.05;margin:0;letter-spacing:-.02em}
+p{margin:0}
+a{color:inherit}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px;border-radius:12px}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(16px,4vw,env(safe-area-inset-left,0px))}
+
+header{background:var(--hero);color:var(--hero-ink);padding:calc(26px + env(safe-area-inset-top,0px)) 0 30px}
+header .d{font-weight:600;opacity:.75}
+header h1{font-size:clamp(38px,7vw,60px);margin-top:4px}
+header p.s{margin-top:10px;max-width:60ch;opacity:.85}
+
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin-top:-14px;position:relative}
+.tile{border-radius:26px;padding:20px 20px 16px;color:var(--tc);background:var(--c);display:grid;gap:14px;box-shadow:0 14px 30px -18px rgba(0,0,0,.45)}
+.tile .top{display:flex;align-items:flex-start;gap:12px}
+.tile .ic{width:52px;height:52px;border-radius:16px;background:rgba(255,255,255,.22);display:grid;place-items:center;flex:none}
+.tile .ic svg{width:28px;height:28px}
+.tile h2{font-size:clamp(26px,4vw,34px)}
+.tile .sub{font-weight:500;opacity:.9;margin-top:4px;font-size:15px}
+.jumps{display:flex;flex-wrap:wrap;gap:8px}
+.jumps a{display:inline-flex;align-items:center;min-height:44px;padding:0 15px;border-radius:999px;background:rgba(255,255,255,.2);text-decoration:none;font-weight:700;font-size:14.5px}
+.jumps a.main{background:var(--tc);color:var(--c)}
+
+.live{margin-top:30px}
+.live .h{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.live h3{font-size:26px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-top:12px}
+.stat{background:var(--card);border-radius:20px;padding:16px 18px;border-top:6px solid var(--a)}
+.stat b{display:block;font:850 34px/1.05 var(--fh);font-stretch:110%;margin:4px 0 2px}
+.stat .l{font-size:14px;font-weight:700}
+.stat .u{font-size:13.5px;color:var(--mute)}
+.seg{display:inline-flex;background:var(--soft);border-radius:16px;padding:4px;gap:2px}
+.seg button{min-height:44px;padding:0 16px;border-radius:12px;font-weight:700;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.pane[hidden]{display:none}
+.emb{height:min(82vh,900px)}
+.fb{background:var(--card);border-radius:20px;padding:22px;display:grid;gap:8px}
+.fb a{font-weight:700}
+
+.links{margin:34px 0 calc(40px + env(safe-area-inset-bottom,0px))}
+.links h3{font-size:22px;margin-bottom:10px}
+.links ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.links li{background:var(--card);border-radius:18px;padding:14px 16px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:center}
+.links .flow{display:flex;gap:6px;align-items:center;font-weight:800;font-size:14px;white-space:nowrap}
+.links .flow i{width:12px;height:12px;border-radius:50%;background:var(--a)}
+.links .st{font-size:12.5px;font-weight:700;color:var(--mute)}
+.links .txt{grid-column:2}
+.small{font-size:14px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <p class="d" id="datum">Heute</p>
+  <h1 id="gruss">Life hub</h1>
+  <p class="s">Jede App bleibt eigenständig. Hier siehst du, was heute los ist, und springst direkt an die richtige Stelle.</p>
+ </div>
+</header>
+
+<main class="wrap">
+ <section class="tiles" id="tiles" aria-label="Apps"></section>
+
+ <section class="live" aria-label="Heute">
+  <h3>Auf einen Blick</h3>
+  <div class="stats" id="stats"></div>
+  <p class="small" id="hinweis" style="margin-top:10px">Die Zahlen kommen direkt aus den Apps auf diesem Gerät. Nichts wird hochgeladen.</p>
+ </section>
+
+ <section class="links" aria-label="Verbindungen zwischen den Apps">
+  <h3>Was die Apps voneinander wissen</h3>
+  <ul id="links"></ul>
+ </section>
+</main>
+
+<script>
+{
+const ICONS={
+ glas:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12l-1.5 17a1.5 1.5 0 0 1-1.5 1.4H9a1.5 1.5 0 0 1-1.5-1.4z"/><path d="M6.5 8h11"/></svg>',
+ topf:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h16v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M2 10h20M9 6c0-1 1-2 3-2s3 1 3 2"/></svg>',
+ hantel:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12"/></svg>'
+};
+// Alle Apps liegen unter derselben Adresse (skircheis-dot.github.io). Darum kann der Hub
+// ihre Daten auf diesem Gerät direkt lesen. Neue App: hier einen Eintrag ergänzen.
+const BASE="https://skircheis-dot.github.io/";
+const APPS=[
+ {id:"promille",name:"Promillerechner",sub:"Abend mitschreiben, Restalkohol, Tagebuch",path:"Promillerechner/",
+  c:"#e39a12",tc:"#1a1204",icon:"glas",jumps:[]},
+ {id:"reste",name:"Resteverwerter",sub:"Kochen aus Resten, Wochenplan, Ernährungstagebuch",path:"resteverwerter/",
+  c:"#ff4a1c",tc:"#ffffff",icon:"topf",jumps:[["Reste kochen","kochen-reste"],["Einkaufsliste","planen-einkauf"],["Tagebuch heute","tagebuch-heute"]]},
+ {id:"training",name:"Trainingsplan",sub:"Wochenplan und die nächste Einheit",path:"Trainingsplan/",
+  c:"#2f54ff",tc:"#ffffff",icon:"hantel",jumps:[]}
+];
+const LINKS=[
+ {von:"Resteverwerter",nach:"Promillerechner",a:"#ff4a1c",txt:"Was du heute gegessen hast, fließt in die Promille-Schätzung ein (Essen bremst die Aufnahme)."},
+ {von:"Promillerechner",nach:"Resteverwerter",a:"#e39a12",txt:"Die Kalorien aus Getränken landen im Ernährungstagebuch, damit die Tagesbilanz stimmt."},
+ {von:"Trainingsplan",nach:"Resteverwerter",a:"#2f54ff",txt:"Erledigte Einheiten zählen als Bewegung und erhöhen das Kalorienbudget des Tages."}
+];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const pad=n=>String(n).padStart(2,"0");
+const dkey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const de=n=>Math.round(n).toLocaleString("de-DE");
+
+const now=new Date();
+document.getElementById("datum").textContent=now.toLocaleDateString("de-DE",{weekday:"long",day:"numeric",month:"long"});
+const h=now.getHours();
+document.getElementById("gruss").textContent=h<11?"Guten Morgen":h<18?"Hallo":"Guten Abend";
+
+document.getElementById("tiles").innerHTML=APPS.map(a=>`
+ <article class="tile" style="--c:${a.c};--tc:${a.tc}">
+  <div class="top"><span class="ic">${ICONS[a.icon]}</span>
+   <div><h2>${esc(a.name)}</h2><p class="sub">${esc(a.sub)}</p></div></div>
+  <div class="jumps">
+   <a class="main" href="${BASE+a.path}">Öffnen</a>
+   ${a.jumps.map(([t,r])=>`<a href="${BASE+a.path}#${r}">${esc(t)}</a>`).join("")}
+  </div>
+ </article>`).join("");
+
+// Kennzahlen aus den Apps (nur lesen, nie schreiben)
+const stats=[];
+const pr=read("promillerechner");
+if(pr&&Array.isArray(pr.tagebuch)){
+ const seit=Date.now()-28*864e5, tb=pr.tagebuch.filter(e=>e&&e.beginn>=seit);
+ const g=tb.reduce((s,e)=>s+(+e.gramm||0),0);
+ const letzt=pr.tagebuch[0];
+ stats.push({a:"#e39a12",l:"Alkohol pro Woche",v:de(g/4)+" g",u:`Schnitt der letzten 4 Wochen, ${tb.length} Abende`});
+ if(letzt&&letzt.beginn)stats.push({a:"#e39a12",l:"Letzter Abend",v:new Date(letzt.beginn).toLocaleDateString("de-DE",{day:"numeric",month:"short"}),u:letzt.max!=null?`Höchstwert etwa ${(+letzt.max).toLocaleString("de-DE",{maximumFractionDigits:2})} ‰`:""});
+}
+const rd=read("rv-diary"), rv=read("rv1");
+if(rd&&rd.people){
+ const pid=rd.who||(rv&&rv.me)||Object.keys(rd.people)[0];
+ const d=rd.people[pid]?.days?.[dkey(now)];
+ if(d){const k=(d.items||[]).reduce((s,i)=>s+(+i.kcal||0),0), b=(d.act||[]).reduce((s,i)=>s+(+i.kcal||0),0);
+  stats.push({a:"#ff4a1c",l:"Heute gegessen",v:de(k)+" kcal",u:`${(d.items||[]).length} Einträge${b?`, ${de(b)} kcal Bewegung`:""}`});}
+ else stats.push({a:"#ff4a1c",l:"Heute gegessen",v:"–",u:"Noch nichts eingetragen"});
+}
+if(rv&&Array.isArray(rv.list)){
+ const off=rv.list.filter(x=>x&&!x.done).length;
+ stats.push({a:"#ff4a1c",l:"Einkaufsliste",v:String(off),u:off===1?"Sache offen":"Sachen offen"});
+}
+const tp=read("trainingsplan_v1");
+if(tp&&Array.isArray(tp.verlauf)){
+ const mo=new Date(now);mo.setHours(0,0,0,0);mo.setDate(mo.getDate()-((mo.getDay()+6)%7));
+ const wo=tp.verlauf.filter(e=>e&&new Date(e.datum)>=mo).length, ziel=+(tp.profil?.tage)||0;
+ stats.push({a:"#2f54ff",l:"Training diese Woche",v:ziel?`${wo} / ${ziel}`:String(wo),u:tp.verlauf[0]?`Zuletzt: ${tp.verlauf[0].name||"Einheit"}`:"Noch keine Einheit"});
+}
+document.getElementById("stats").innerHTML=stats.length?stats.map(s=>`<div class="stat" style="--a:${s.a}"><span class="l">${esc(s.l)}</span><b>${esc(s.v)}</b><span class="u">${esc(s.u)}</span></div>`).join("")
+ :`<div class="stat" style="--a:var(--line)"><span class="l">Noch keine Daten</span><b>–</b><span class="u">Sobald du eine der Apps auf diesem Gerät benutzt, erscheinen hier ihre Zahlen.</span></div>`;
+
+document.getElementById("links").innerHTML=LINKS.map(l=>`
+ <li style="--a:${l.a}"><span class="flow"><i></i>${esc(l.von)} → ${esc(l.nach)}</span><span class="st">geplant</span><span class="txt small">${esc(l.txt)}</span></li>`).join("");
+}
+</script>
+
+</body>
+</html>
