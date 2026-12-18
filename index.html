@@ -59,7 +59,7 @@ header p.s{margin-top:10px;max-width:60ch;opacity:.85}
 .fb{background:var(--card);border-radius:20px;padding:22px;display:grid;gap:8px}
 .fb a{font-weight:700}
 
-.links{margin:34px 0 calc(40px + env(safe-area-inset-bottom,0px))}
+.links{margin:34px 0 30px}
 .links h3{font-size:22px;margin-bottom:10px}
 .links ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .links li{background:var(--card);border-radius:18px;padding:14px 16px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:center}
@@ -68,6 +68,16 @@ header p.s{margin-top:10px;max-width:60ch;opacity:.85}
 .links .st{font-size:12.5px;font-weight:700;color:var(--mute)}
 .links .txt{grid-column:2}
 .small{font-size:14px;color:var(--mute)}
+.einst{margin:10px 0 calc(48px + env(safe-area-inset-bottom,0px));padding-top:26px;border-top:1px solid var(--line);display:grid;gap:12px}
+.einst h3{font-size:22px}
+.weg{min-height:56px;width:100%;border-radius:16px;background:#d92d20;color:#fff;font-weight:800;font-size:17px;box-shadow:0 10px 24px -12px rgba(217,45,32,.8)}
+.weg:disabled{opacity:.4;cursor:default}
+.frage{background:var(--card);border:2px solid #d92d20;border-radius:20px;padding:18px;display:grid;gap:10px}
+.frage[hidden]{display:none}
+.frage ul{margin:0;padding-left:20px}
+.frage input{min-height:50px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 16px var(--fb);padding:0 14px}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.abbr{min-height:56px;border-radius:16px;background:var(--soft);font-weight:700}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -92,6 +102,18 @@ header p.s{margin-top:10px;max-width:60ch;opacity:.85}
  <section class="links" aria-label="Verbindungen zwischen den Apps">
   <h3>Was die Apps voneinander wissen</h3>
   <ul id="links"></ul>
+ </section>
+<section class="einst" aria-label="Einstellungen">
+  <h3>Einstellungen</h3>
+  <p class="small">Löscht auf diesem Gerät alles, was die Apps unter skircheis-dot.github.io gespeichert haben: Promillerechner, Resteverwerter, Trainingsplan. Daten in einer verbundenen Cloud (z. B. Dropbox beim Promillerechner) bleiben dort.</p>
+  <button type="button" class="weg" id="weg">Alle Daten löschen</button>
+  <div class="frage" id="frage" hidden>
+   <b>Wirklich alles löschen?</b>
+   <ul id="weg-liste"></ul>
+   <p class="small">Das lässt sich nicht rückgängig machen. Mach vorher in den Apps eine Sicherung, wenn du etwas behalten willst. Zum Bestätigen tippe LÖSCHEN.</p>
+   <input id="weg-text" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="LÖSCHEN eintippen">
+   <div class="row"><button type="button" class="abbr" id="weg-nein">Abbrechen</button><button type="button" class="weg" id="weg-ja" disabled>Endgültig löschen</button></div>
+  </div>
  </section>
 </main>
 
@@ -178,6 +200,23 @@ document.getElementById("stats").innerHTML=stats.length?stats.map(s=>`<div class
 
 document.getElementById("links").innerHTML=LINKS.map(l=>`
  <li style="--a:${l.a}"><span class="flow"><i></i>${esc(l.von)} → ${esc(l.nach)}</span><span class="st">geplant</span><span class="txt small">${esc(l.txt)}</span></li>`).join("");
+
+// Alle Daten löschen (nur dieses Gerät, alles unter dieser Adresse)
+const NAMEN={promillerechner:"Promillerechner",rv1:"Resteverwerter",["rv-diary"]:"Resteverwerter (Tagebuch)",trainingsplan_v1:"Trainingsplan"};
+const $=i=>document.getElementById(i);
+$("weg").addEventListener("click",()=>{
+ let keys=[];try{keys=Object.keys(localStorage)}catch(e){}
+ const apps=[...new Set(keys.map(k=>NAMEN[k]||(k.startsWith("promille_")?"Promillerechner (Einstellungen)":"Sonstiges: "+k)))];
+ $("weg-liste").innerHTML=apps.length?apps.map(a=>`<li>${esc(a)}</li>`).join(""):"<li>Auf diesem Gerät ist nichts gespeichert.</li>";
+ $("frage").hidden=false;$("weg-text").value="";$("weg-ja").disabled=true;$("weg-text").focus();
+});
+$("weg-text").addEventListener("input",e=>{$("weg-ja").disabled=e.target.value.trim().toUpperCase()!=="LÖSCHEN"});
+$("weg-nein").addEventListener("click",()=>{$("frage").hidden=true});
+$("weg-ja").addEventListener("click",()=>{
+ try{localStorage.clear();sessionStorage.clear()}catch(e){}
+ try{indexedDB.databases?.().then(l=>l.forEach(d=>d.name&&indexedDB.deleteDatabase(d.name)))}catch(e){}
+ location.reload();
+});
 }
 </script>
 
