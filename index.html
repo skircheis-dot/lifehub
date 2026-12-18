@@ -68,6 +68,16 @@ header p.s{margin-top:10px;max-width:60ch;opacity:.85}
 .links .st{font-size:12.5px;font-weight:700;color:var(--mute)}
 .links .txt{grid-column:2}
 .small{font-size:14px;color:var(--mute)}
+.brief{margin-top:30px}
+.brief .h{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.brief h3,.live h3{font-size:26px}
+.br{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.br li{background:var(--card);border-radius:18px;padding:14px 16px 14px 18px;border-left:6px solid var(--a);display:grid;gap:4px}
+.br .bt{font-weight:800;font-size:14px}
+.br .bx{font-size:16px;line-height:1.45}
+.br .bl{display:flex;flex-wrap:wrap;gap:6px 14px}
+.br .bl a{font-weight:700;font-size:14.5px;min-height:32px;display:inline-flex;align-items:center}
+#br-p-woche[hidden],#br-p-heute[hidden]{display:none}
 .einst{margin:10px 0 calc(48px + env(safe-area-inset-bottom,0px));padding-top:26px;border-top:1px solid var(--line);display:grid;gap:12px}
 .einst h3{font-size:22px}
 .weg{min-height:56px;width:100%;border-radius:16px;background:#d92d20;color:#fff;font-weight:800;font-size:17px;box-shadow:0 10px 24px -12px rgba(217,45,32,.8)}
@@ -86,12 +96,20 @@ header p.s{margin-top:10px;max-width:60ch;opacity:.85}
  <div class="wrap">
   <p class="d" id="datum">Heute</p>
   <h1 id="gruss">Life hub</h1>
-  <p class="s">Jede App bleibt eigenständig. Hier siehst du, was heute los ist, und springst direkt an die richtige Stelle.</p>
+  <p class="s">Jede App bleibt eigenständig. Hier steht, was heute und diese Woche für dich wichtig ist. Ändern machst du in der jeweiligen App.</p>
  </div>
 </header>
 
 <main class="wrap">
  <section class="tiles" id="tiles" aria-label="Apps"></section>
+
+ <section class="brief" aria-label="Briefing">
+  <div class="h"><h3>Briefing</h3>
+   <div class="seg" id="br-seg" role="group" aria-label="Zeitraum"><button type="button" data-br="heute" aria-pressed="true">Heute</button><button type="button" data-br="woche" aria-pressed="false">Diese Woche</button></div></div>
+  <div id="br-p-heute"><ul class="br" id="br-heute"></ul></div>
+  <div id="br-p-woche" hidden><p class="small" id="br-kw"></p><ul class="br" id="br-woche"></ul></div>
+  <p class="small" style="margin-top:10px">Zusammengestellt aus deinen Apps auf diesem Gerät. Richtwerte, keine medizinische Beratung.</p>
+ </section>
 
  <section class="live" aria-label="Heute">
   <h3>Auf einen Blick</h3>
@@ -200,6 +218,81 @@ document.getElementById("stats").innerHTML=stats.length?stats.map(s=>`<div class
 
 document.getElementById("links").innerHTML=LINKS.map(l=>`
  <li style="--a:${l.a}"><span class="flow"><i></i>${esc(l.von)} → ${esc(l.nach)}</span><span class="st">geplant</span><span class="txt small">${esc(l.txt)}</span></li>`).join("");
+
+// ---------- Briefing: Heute und Diese Woche ----------
+{
+const num=v=>{if(v==null||v==="")return null;const n=parseFloat(String(v).replace(",","."));return isFinite(n)?n:null};
+const today=dkey(now), mo=new Date(now);mo.setHours(0,0,0,0);mo.setDate(mo.getDate()-((mo.getDay()+6)%7));
+const wochenTage=[...Array(7)].map((_,i)=>{const d=new Date(mo);d.setDate(d.getDate()+i);return dkey(d)});
+const bisHeute=wochenTage.filter(k=>k<=today);
+const H=[], W=[];
+const add=(arr,c,t,x,l)=>arr.push({c,t,x,l});
+
+// Ernährung (Resteverwerter)
+const prof=rv&&Array.isArray(rv.profiles)?(rv.profiles.find(p=>p.id===(rd&&rd.who))||rv.profiles.find(p=>p.id===rv.me)||rv.profiles[0]):null;
+const pd=rd&&rd.people&&prof?rd.people[prof.id]:null;
+let ziel=null, wasserZiel=null;
+if(prof){
+ const body=(pd&&pd.body||[]).filter(m=>m&&m.w!=null).sort((a,b)=>a.date<b.date?-1:1);
+ const w=body.length?num(body[body.length-1].w):num(prof.w), h=num(prof.h), a=num(prof.age);
+ const pl=Object.assign({mode:"hold",rate:.5},pd&&pd.plan);
+ if(prof.sex&&w&&h&&a){const bmr=10*w+6.25*h-5*a+(prof.sex==="m"?5:prof.sex==="w"?-161:-78);
+  ziel=Math.round((bmr*(num(prof.act)||1.55)+(pl.mode==="lose"?-pl.rate*1100:pl.mode==="gain"?pl.rate*1100:0))/10)*10;}
+ wasserZiel=pl.water??(w?Math.round(w*35/250)*250:2000);
+ const RE="https://skircheis-dot.github.io/resteverwerter/";
+ const dh=pd&&pd.days&&pd.days[today]||{items:[],act:[],water:0};
+ const kcal=(dh.items||[]).reduce((s,i)=>s+(+i.kcal||0),0), prot=(dh.items||[]).reduce((s,i)=>s+(+i.p||0),0), act=(dh.act||[]).reduce((s,i)=>s+(+i.kcal||0),0);
+ if(ziel){const budget=ziel+(pd&&pd.plan&&pd.plan.addAct===false?0:act), rest=budget-kcal;
+  add(H,"#ff4a1c","Essen",kcal?`${de(kcal)} von ${de(budget)} kcal gegessen. ${rest>0?`Noch etwa ${de(rest)} kcal frei.`:`${de(-rest)} kcal über dem Ziel.`}${w&&prot<w*.8&&h>=15?` Eiweiß bisher ${de(prot)} g, eine eiweißreiche Mahlzeit tut gut.`:""}`:`Noch nichts eingetragen. Dein Tagesziel liegt bei etwa ${de(budget)} kcal.`,[["Tagebuch",RE+"#tagebuch-heute"]]);}
+ else add(H,"#ff4a1c","Essen",kcal?`${de(kcal)} kcal eingetragen.`:"Noch nichts eingetragen. Trag im Resteverwerter Größe, Gewicht und Alter ein, dann bekommst du ein Tagesziel.",[["Tagebuch",RE+"#tagebuch-heute"]]);
+ if(wasserZiel&&h>=12&&(dh.water||0)<wasserZiel*.5)add(H,"#30b0c7","Trinken",`Erst ${de(dh.water||0)} von ${de(wasserZiel)} ml Wasser.`,[]);
+ // Plan heute
+ const wk=rv.plans&&rv.plans[dkey(mo)], v=wk&&(wk.variants||[]).find(x=>x.id===wk.active)||wk&&(wk.variants||[])[0];
+ const tag=v&&(v.days||[]).find(d=>d.date===today), ms=tag?Object.entries(tag.meals||{}).filter(([,m])=>m&&m.rid):[];
+ const geplantWoche=v?(v.days||[]).reduce((s,d)=>s+Object.values(d.meals||{}).filter(m=>m&&m.rid).length,0):0;
+ if(ms.length){const li={id:"br-plan"};add(H,"#ff4a1c","Heute geplant",`<span id="br-plan">${ms.length} Mahlzeit${ms.length>1?"en":""} im Wochenplan</span>`,[["Wochenplan",RE+"#planen"]]);
+  fetch(RE+"data/recipes.json").then(r=>r.json()).then(R=>{const by=Object.fromEntries(R.map(r=>[r.id,r]));const SL={fruehstueck:"Frühstück",mittag:"Mittag",abend:"Abend"};
+   const el=document.getElementById("br-plan");if(el)el.textContent=ms.map(([s,m])=>`${SL[s]||s}: ${by[m.rid]?.name||"Rezept"}`).join(" · ")}).catch(()=>{});}
+ else add(H,"#ff4a1c","Heute geplant",geplantWoche?"Für heute ist nichts im Wochenplan. Schau bei „Reste kochen“, was dein Kühlschrank hergibt.":"Kein Wochenplan für diese Woche.",[["Reste kochen",RE+"#kochen-reste"],["Planen",RE+"#planen"]]);
+ // Woche Ernährung
+ const tage=bisHeute.filter(k=>k<today).map(k=>pd&&pd.days&&pd.days[k]).filter(d=>d&&(d.items||[]).length);
+ if(tage.length){const avg=tage.reduce((s,d)=>s+d.items.reduce((t,i)=>t+(+i.kcal||0),0),0)/tage.length;
+  add(W,"#ff4a1c","Ernährung",`An ${tage.length} von ${bisHeute.length-1} abgeschlossenen Tagen eingetragen, im Schnitt ${de(avg)} kcal${ziel?` (Ziel ${de(ziel)})`:""}. ${ziel?(avg>ziel*1.1?"Etwas über dem Ziel.":avg<ziel*.8?"Deutlich unter dem Ziel, iss genug.":"Passt gut."):""}`,[["Tagebuch",RE+"#tagebuch"]]);}
+ else add(W,"#ff4a1c","Ernährung",bisHeute.length>1?"Für die abgeschlossenen Tage dieser Woche steht nichts im Ernährungstagebuch.":"Die Woche hat gerade erst angefangen.",[["Tagebuch",RE+"#tagebuch"]]);
+ const bw=(pd&&pd.body||[]).filter(m=>m&&m.w!=null&&m.date>=dkey(new Date(now-14*864e5))).sort((a,b)=>a.date<b.date?-1:1);
+ if(bw.length>=2){const d=num(bw[bw.length-1].w)-num(bw[0].w);add(W,"#ff4a1c","Gewicht",`${d>0?"+":""}${d.toLocaleString("de-DE",{maximumFractionDigits:1})} kg in 14 Tagen (jetzt ${num(bw[bw.length-1].w).toLocaleString("de-DE")} kg).`,[]);}
+ W.push(...[]);
+ if(geplantWoche)add(W,"#ff4a1c","Wochenplan",`${geplantWoche} Mahlzeiten geplant${rv.list?`, ${rv.list.filter(x=>x&&!x.done).length} Sachen auf der Einkaufsliste`:""}.`,[["Einkaufsliste",RE+"#planen-einkauf"]]);
+}
+
+// Alkohol (Promillerechner)
+if(pr&&Array.isArray(pr.tagebuch)){
+ const PR="https://skircheis-dot.github.io/Promillerechner/";
+ const l=pr.tagebuch[0], std=l&&l.ende?(Date.now()-l.ende)/36e5:null;
+ if(std!=null&&std<18)add(H,"#e39a12","Alkohol",`Dein letzter Abend endete vor ${de(std)} Std.${+l.max>=.5?` mit bis zu ${(+l.max).toLocaleString("de-DE",{maximumFractionDigits:1})} ‰`:""}. Rechne mit Restalkohol, bevor du fährst. Viel Wasser und ein richtiges Frühstück helfen.`,[["Restalkohol prüfen",PR]]);
+ const woche=pr.tagebuch.filter(e=>e&&e.beginn>=mo.getTime());
+ const g=woche.reduce((s,e)=>s+(+e.gramm||0),0), tageMit=new Set(woche.map(e=>dkey(new Date(e.beginn)))).size;
+ add(W,"#e39a12","Alkohol",`${de(g)} g an ${tageMit} Tag${tageMit===1?"":"en"}, ${bisHeute.length-tageMit} alkoholfreie Tage bisher. ${g>94?"Mehr als der Richtwert, nimm dir ein paar Tage Pause vor.":g>40?"Im mittleren Bereich.":"Im grünen Bereich."}`,[["Tagebuch",PR]]);
+}
+
+// Training (Trainingsplan)
+if(tp&&Array.isArray(tp.verlauf)){
+ const TP="https://skircheis-dot.github.io/Trainingsplan/";
+ const wo=tp.verlauf.filter(e=>e&&new Date(e.datum)>=mo), z=+(tp.profil&&tp.profil.tage)||0, heute=wo.some(e=>dkey(new Date(e.datum))===today);
+ const offen=z-wo.length, tageLeft=7-((now.getDay()+6)%7);
+ add(H,"#2f54ff","Training",heute?"Heute schon trainiert. Gut gemacht, gönn dem Körper Erholung und genug Eiweiß.":offen>0?(offen>=tageLeft?`Noch ${offen} Einheit${offen>1?"en":""} in ${tageLeft} Tag${tageLeft>1?"en":""}, heute wäre ein guter Trainingstag.`:`Noch ${offen} Einheit${offen>1?"en":""} diese Woche offen. Heute passt, muss aber nicht.`):"Wochenziel erreicht, heute ist Erholung okay.",[["Nächste Einheit",TP]]);
+ add(W,"#2f54ff","Training",z?`${wo.length} von ${z} Einheiten${offen>0?`, noch ${offen} offen`:", Ziel erreicht"}.`:`${wo.length} Einheiten diese Woche.`,[["Verlauf",TP]]);
+}
+
+const draw=(arr,leer)=>arr.length?arr.map(b=>`<li style="--a:${b.c}"><span class="bt">${esc(b.t)}</span><span class="bx">${b.x.startsWith("<span id=")?b.x.replace(/>([^<]*)</,(m,t)=>">"+esc(t)+"<"):esc(b.x)}</span>${b.l.length?`<span class="bl">${b.l.map(([t,u])=>`<a href="${u}">${esc(t)} ›</a>`).join("")}</span>`:""}</li>`).join(""):`<li style="--a:var(--line)"><span class="bx">${leer}</span></li>`;
+document.getElementById("br-heute").innerHTML=draw(H,"Noch keine Daten auf diesem Gerät. Benutz die Apps, dann steht hier dein Tag.");
+document.getElementById("br-woche").innerHTML=draw(W,"Noch keine Daten für diese Woche.");
+document.getElementById("br-kw").textContent=`${mo.toLocaleDateString("de-DE",{day:"numeric",month:"short"})} bis ${new Date(mo.getTime()+6*864e5).toLocaleDateString("de-DE",{day:"numeric",month:"short"})}`;
+const seg=document.getElementById("br-seg");
+const zeig=w=>{for(const b of seg.querySelectorAll("button"))b.setAttribute("aria-pressed",b.dataset.br===w);document.getElementById("br-p-heute").hidden=w!=="heute";document.getElementById("br-p-woche").hidden=w!=="woche";};
+seg.addEventListener("click",e=>{const b=e.target.closest("button");if(b)zeig(b.dataset.br)});
+zeig(now.getDay()===0||now.getDay()===1&&h<12?"woche":"heute");
+}
 
 // Alle Daten löschen (nur dieses Gerät, alles unter dieser Adresse)
 const NAMEN={promillerechner:"Promillerechner",rv1:"Resteverwerter",["rv-diary"]:"Resteverwerter (Tagebuch)",trainingsplan_v1:"Trainingsplan"};

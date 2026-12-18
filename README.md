@@ -22,6 +22,8 @@ Querverbindungen zwischen den Apps (Essen → Promille, Getränke-kcal → Ernä
 
 ## Änderungen
 
+**0.4.0 (18.12.2026)** Briefing „Heute“ und „Diese Woche“ aus allen Apps (Essen, Trinken, Wochenplan, Alkohol, Training, Gewicht)
+
 **0.3.0 (18.12.2026)** Einstellungen ganz unten mit „Alle Daten löschen“ (nur dieses Gerät, mit Sicherheitsabfrage)
 
 **0.2.0 (18.12.2026)** Ampel je App (grün, gelb, rot) aus den Daten auf dem Gerät
