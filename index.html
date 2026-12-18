@@ -36,6 +36,9 @@ header p.s{margin-top:10px;max-width:60ch;opacity:.85}
 .tile .ic svg{width:28px;height:28px}
 .tile h2{font-size:clamp(26px,4vw,34px)}
 .tile .sub{font-weight:500;opacity:.9;margin-top:4px;font-size:15px}
+.amp{display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.18);border-radius:16px;padding:10px 12px;font-weight:600;font-size:14.5px;line-height:1.35}
+.amp i{width:14px;height:14px;border-radius:50%;flex:none;box-shadow:0 0 0 3px rgba(255,255,255,.35)}
+.amp.ok i{background:#3ccf7a}.amp.warn i{background:#ffd23f}.amp.bad i{background:#ff3b30}.amp.none i{background:#9a9a9a}
 .jumps{display:flex;flex-wrap:wrap;gap:8px}
 .jumps a{display:inline-flex;align-items:center;min-height:44px;padding:0 15px;border-radius:999px;background:rgba(255,255,255,.2);text-decoration:none;font-weight:700;font-size:14.5px}
 .jumps a.main{background:var(--tc);color:var(--c)}
@@ -126,23 +129,15 @@ document.getElementById("datum").textContent=now.toLocaleDateString("de-DE",{wee
 const h=now.getHours();
 document.getElementById("gruss").textContent=h<11?"Guten Morgen":h<18?"Hallo":"Guten Abend";
 
-document.getElementById("tiles").innerHTML=APPS.map(a=>`
- <article class="tile" style="--c:${a.c};--tc:${a.tc}">
-  <div class="top"><span class="ic">${ICONS[a.icon]}</span>
-   <div><h2>${esc(a.name)}</h2><p class="sub">${esc(a.sub)}</p></div></div>
-  <div class="jumps">
-   <a class="main" href="${BASE+a.path}">Öffnen</a>
-   ${a.jumps.map(([t,r])=>`<a href="${BASE+a.path}#${r}">${esc(t)}</a>`).join("")}
-  </div>
- </article>`).join("");
-
-// Kennzahlen aus den Apps (nur lesen, nie schreiben)
-const stats=[];
+// Kennzahlen und Ampel aus den Apps (nur lesen, nie schreiben)
+const stats=[], AMP={};
 const pr=read("promillerechner");
 if(pr&&Array.isArray(pr.tagebuch)){
  const seit=Date.now()-28*864e5, tb=pr.tagebuch.filter(e=>e&&e.beginn>=seit);
  const g=tb.reduce((s,e)=>s+(+e.gramm||0),0);
  const letzt=pr.tagebuch[0];
+ const wg=g/4, hoch=letzt&&+letzt.max>=1&&letzt.beginn>Date.now()-7*864e5;
+ AMP.promille=wg>94?{s:"bad",t:`${de(wg)} g pro Woche, deutlich über dem Richtwert`}:wg>40||hoch?{s:"warn",t:hoch?"Letzter Abend über 1 ‰":`${de(wg)} g pro Woche, eher viel`}:{s:"ok",t:tb.length?`${de(wg)} g pro Woche, im grünen Bereich`:"Keine Abende in den letzten 4 Wochen"};
  stats.push({a:"#e39a12",l:"Alkohol pro Woche",v:de(g/4)+" g",u:`Schnitt der letzten 4 Wochen, ${tb.length} Abende`});
  if(letzt&&letzt.beginn)stats.push({a:"#e39a12",l:"Letzter Abend",v:new Date(letzt.beginn).toLocaleDateString("de-DE",{day:"numeric",month:"short"}),u:letzt.max!=null?`Höchstwert etwa ${(+letzt.max).toLocaleString("de-DE",{maximumFractionDigits:2})} ‰`:""});
 }
@@ -151,8 +146,9 @@ if(rd&&rd.people){
  const pid=rd.who||(rv&&rv.me)||Object.keys(rd.people)[0];
  const d=rd.people[pid]?.days?.[dkey(now)];
  if(d){const k=(d.items||[]).reduce((s,i)=>s+(+i.kcal||0),0), b=(d.act||[]).reduce((s,i)=>s+(+i.kcal||0),0);
+  AMP.reste={s:"ok",t:`Heute ${de(k)} kcal eingetragen`};
   stats.push({a:"#ff4a1c",l:"Heute gegessen",v:de(k)+" kcal",u:`${(d.items||[]).length} Einträge${b?`, ${de(b)} kcal Bewegung`:""}`});}
- else stats.push({a:"#ff4a1c",l:"Heute gegessen",v:"–",u:"Noch nichts eingetragen"});
+ else{AMP.reste={s:now.getHours()>=14?"warn":"none",t:"Heute noch nichts im Ernährungstagebuch"};stats.push({a:"#ff4a1c",l:"Heute gegessen",v:"–",u:"Noch nichts eingetragen"});}
 }
 if(rv&&Array.isArray(rv.list)){
  const off=rv.list.filter(x=>x&&!x.done).length;
@@ -162,8 +158,21 @@ const tp=read("trainingsplan_v1");
 if(tp&&Array.isArray(tp.verlauf)){
  const mo=new Date(now);mo.setHours(0,0,0,0);mo.setDate(mo.getDate()-((mo.getDay()+6)%7));
  const wo=tp.verlauf.filter(e=>e&&new Date(e.datum)>=mo).length, ziel=+(tp.profil?.tage)||0;
+ if(ziel){const soll=Math.floor(ziel*((now.getDay()+6)%7+1)/7), rest=soll-wo;
+  AMP.training=rest<=0?{s:"ok",t:`${wo} von ${ziel} Einheiten, im Plan`}:rest===1?{s:"warn",t:`${wo} von ${ziel} Einheiten, eine im Rückstand`}:{s:"bad",t:`${wo} von ${ziel} Einheiten, ${rest} im Rückstand`};}
  stats.push({a:"#2f54ff",l:"Training diese Woche",v:ziel?`${wo} / ${ziel}`:String(wo),u:tp.verlauf[0]?`Zuletzt: ${tp.verlauf[0].name||"Einheit"}`:"Noch keine Einheit"});
 }
+document.getElementById("tiles").innerHTML=APPS.map(a=>`
+ <article class="tile" style="--c:${a.c};--tc:${a.tc}">
+  <div class="top"><span class="ic">${ICONS[a.icon]}</span>
+   <div><h2>${esc(a.name)}</h2><p class="sub">${esc(a.sub)}</p></div></div>
+  <div class="amp ${(AMP[a.id]||{}).s||"none"}"><i></i><span>${esc((AMP[a.id]||{}).t||"Noch keine Daten auf diesem Gerät")}</span></div>
+  <div class="jumps">
+   <a class="main" href="${BASE+a.path}">Öffnen</a>
+   ${a.jumps.map(([t,r])=>`<a href="${BASE+a.path}#${r}">${esc(t)}</a>`).join("")}
+  </div>
+ </article>`).join("");
+
 document.getElementById("stats").innerHTML=stats.length?stats.map(s=>`<div class="stat" style="--a:${s.a}"><span class="l">${esc(s.l)}</span><b>${esc(s.v)}</b><span class="u">${esc(s.u)}</span></div>`).join("")
  :`<div class="stat" style="--a:var(--line)"><span class="l">Noch keine Daten</span><b>–</b><span class="u">Sobald du eine der Apps auf diesem Gerät benutzt, erscheinen hier ihre Zahlen.</span></div>`;
 

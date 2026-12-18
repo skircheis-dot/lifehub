@@ -22,4 +22,6 @@ Querverbindungen zwischen den Apps (Essen → Promille, Getränke-kcal → Ernä
 
 ## Änderungen
 
+**0.2.0 (18.12.2026)** Ampel je App (grün, gelb, rot) aus den Daten auf dem Gerät
+
 **0.1.0 (17.12.2026)** Erste Konzeptfassung
