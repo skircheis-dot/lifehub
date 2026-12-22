@@ -169,6 +169,23 @@ button:active,a:active{filter:brightness(.94)}
 .emb{height:min(78vh,860px)}
 .fb{background:var(--karte);border-radius:24px}
 </style>
+<style id="design-2026">
+/* Design 2026 wie Promillerechner 1.3.15: flache Abschnitte, ruhige Farben, Leiste am Rand. Nur Optik; Block löschen = altes Aussehen. */
+:root:root{--hg:#0e0f13;--karte:#0e0f13;--feld:#1c1e25;--feld2:#1c1e25;--rand:#383c47;--linie:#262932;--text:#f3f4f6;--grau:#a0a4b0;--tinte:#f3f4f6;--auf-tinte:#14151a;--leiste:rgba(14,15,19,.92);--abdunkeln:rgba(0,0,0,.62);--schatten:none;--seg-an:#383c47;--seg-on:#383c47;--segment-an:#383c47}
+@media (prefers-color-scheme:light){:root:root:not([data-theme="dark"]){--hg:#ffffff;--karte:#ffffff;--feld:#f3f4f6;--feld2:#f3f4f6;--rand:#d6d8de;--linie:#e6e7eb;--text:#14151a;--grau:#5f636e;--tinte:#14151a;--auf-tinte:#ffffff;--leiste:rgba(255,255,255,.92);--abdunkeln:rgba(16,17,22,.45);--schatten:none;--seg-an:#ffffff;--seg-on:#ffffff;--segment-an:#ffffff}}
+:root:root[data-theme="light"]{--hg:#ffffff;--karte:#ffffff;--feld:#f3f4f6;--feld2:#f3f4f6;--rand:#d6d8de;--linie:#e6e7eb;--text:#14151a;--grau:#5f636e;--tinte:#14151a;--auf-tinte:#ffffff;--leiste:rgba(255,255,255,.92);--abdunkeln:rgba(16,17,22,.45);--schatten:none;--seg-an:#ffffff;--seg-on:#ffffff;--segment-an:#ffffff}
+h1,header h1{font-size:28px;font-weight:700;letter-spacing:-.02em}
+.tiles{gap:0;margin-top:12px}
+.tile{background:none;border-radius:0;box-shadow:none;padding:22px 0;border-top:1px solid var(--linie)}
+.br{background:none;border-radius:0;padding:0;box-shadow:none}
+.stat{background:var(--feld);box-shadow:none;border-radius:14px}
+.links li{background:var(--feld);box-shadow:none;border-radius:14px}
+.amp,.jumps a{border-radius:14px}
+.jumps a.main{border-radius:14px;background:var(--tinte);color:var(--auf-tinte)}
+.jumps a.main,.tile[style*="#e39a12"] .jumps a.main{color:var(--auf-tinte)}
+.brief,.live,.links,.einst{margin-top:28px}
+.frage,.fb{border-radius:14px}
+</style>
 </head>
 <body>
 <header>
