@@ -22,6 +22,8 @@ Querverbindungen zwischen den Apps (Essen → Promille, Getränke-kcal → Ernä
 
 ## Änderungen
 
+**0.7.0 (30.12.2026)** Optionaler Import von Apple-Health-Exporten (Simple Health Export CSV): Schritte, Schlaf, Ruhepuls, HRV, Gewicht, Workouts in Zahlen und Briefing. Bleibt lokal im Browser.
+
 **0.6.0 (22.12.2026)** Design wie Promillerechner 1.3.15: flache Abschnitte, Leiste unten mit 4 Reitern, Rahmen-Erkennung für die Claude-App (nur Optik)
 
 **0.5.0 (19.12.2026)** iOS-Design nach Vorlage (wie Promillerechner), nur Optik
