@@ -179,6 +179,18 @@ header .s{margin-top:6px}
 .fb{padding:16px 0;display:grid;gap:6px;border-top:1px solid var(--linie)}
 .seg .wahl[aria-pressed=true]{background:var(--hg);color:var(--text);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.16)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .seg .wahl[aria-pressed=true]{background:var(--rand)}}
+
+/* Hinweis: Funktionen, die den Heimserver bräuchten */
+.overlay{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center;background:var(--abdunkeln);animation:ein .18s ease}
+.overlay[hidden],#hl-weg[hidden]{display:none}
+.blatt{position:relative;width:100%;max-width:560px;max-height:calc(100% - 28px - var(--oben));overflow-y:auto;overscroll-behavior:none;padding:30px var(--rand-x) calc(20px + var(--unten));border-radius:24px 24px 0 0;background:var(--hg);animation:hoch .24s cubic-bezier(.2,.8,.2,1)}
+.blatt:focus{outline:none}
+.blatt::before{content:"";position:absolute;top:9px;left:50%;width:38px;height:4px;margin-left:-19px;border-radius:2px;background:var(--rand)}
+.blatt h2{font-size:22px;margin-bottom:10px}
+.blatt p{margin-bottom:10px;line-height:1.45}
+.blatt .haupt{margin-top:14px}
+@keyframes ein{from{opacity:0}}
+@keyframes hoch{from{transform:translateY(48px);opacity:.4}}
 </style>
 </head>
 <body>
@@ -216,6 +228,9 @@ header .s{margin-top:6px}
   <label class="neben" style="margin:12px 0 0;color:var(--text)"><input type="file" id="hl-datei" accept=".zip,.csv" multiple class="vh">Health-Export laden</label>
   <p class="klein" id="hl-status" style="margin-top:8px"></p>
   <button type="button" class="link-knopf" id="hl-weg" hidden>Health-Daten entfernen</button>
+  <h3 style="margin-top:20px">Geräteabgleich</h3>
+  <p class="klein">Daten zwischen Handy und Rechner abgleichen und sichern.</p>
+  <button type="button" class="neben" id="sync" style="margin-top:12px">Geräte abgleichen</button>
   <h3 style="margin-top:20px">Alle Daten</h3>
   <button type="button" class="gefahr" id="weg">Alle Daten löschen</button>
   <div class="frage" id="frage" hidden>
@@ -228,6 +243,12 @@ header .s{margin-top:6px}
  </section>
 </main>
 </div>
+<div id="privat" class="overlay" role="dialog" aria-modal="true" aria-labelledby="privat-titel" hidden><div class="blatt" tabindex="-1">
+  <h2 id="privat-titel">Das geht hier leider nicht</h2>
+  <p>Schön, dass du den Life hub ausprobierst! Das ist eigentlich meine private App. Meine eigenen Daten liegen auf meinem Server zu Hause und bleiben privat, deshalb kann man hier nichts hochladen oder abgleichen.</p>
+  <p>Alles andere funktioniert trotzdem: Deine Daten bleiben in diesem Browser auf deinem Gerät.</p>
+  <button type="button" class="haupt voll-breit" id="privat-ok">OK</button>
+</div></div>
 <nav class="tabs" aria-label="Bereiche">
  <button type="button" data-ziel="sec-apps"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg><span>Apps</span></button>
  <button type="button" data-ziel="sec-brief"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6M9 17h3"/></svg><span>Briefing</span></button>
@@ -488,6 +509,14 @@ const zu=id=>document.getElementById(id);
 tabs.forEach(b=>b.addEventListener("click",()=>{const z=zu(b.dataset.ziel);if(z)sc.scrollTo({top:z.offsetTop-12,behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})}));
 const mark=()=>{let akt=tabs[0];for(const b of tabs){const z=zu(b.dataset.ziel);if(z&&z.offsetTop-80<=sc.scrollTop)akt=b}if(sc.scrollTop+sc.clientHeight>=sc.scrollHeight-4)akt=tabs[tabs.length-1];tabs.forEach(b=>b.classList.toggle("aktiv",b===akt))};
 sc.addEventListener("scroll",mark,{passive:true});mark();
+}
+{
+const pv=document.getElementById("privat"),ok=document.getElementById("privat-ok");let vorher=null;
+const auf=()=>{vorher=document.activeElement;pv.hidden=false;pv.querySelector(".blatt").focus()}, zu=()=>{pv.hidden=true;if(vorher)vorher.focus()};
+document.getElementById("sync").addEventListener("click",auf);
+ok.addEventListener("click",zu);
+pv.addEventListener("click",e=>{if(e.target===pv)zu()});
+addEventListener("keydown",e=>{if(e.key==="Escape"&&!pv.hidden)zu()});
 }
 </script>
 </body>
