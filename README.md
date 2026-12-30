@@ -24,6 +24,8 @@ Querverbindungen zwischen den Apps (Essen → Promille, Getränke-kcal → Ernä
 
 **0.7.0 (30.12.2026)** Optionaler Import von Apple-Health-Exporten (Simple Health Export CSV): Schritte, Schlaf, Ruhepuls, HRV, Gewicht, Workouts in Zahlen und Briefing. Bleibt lokal im Browser.
 
+**0.7.0 (Branch health-import, 30.12.2026)** Optionaler Apple-Health-Import in health.js (ohne externe Skripte, nur Tageswerte lokal unter lifehub_health). Fix: Promillerechner-Zeiten in Minuten, Trainingsplan lokaler Tag, kein Wochenziel.
+
 **0.6.0 (22.12.2026)** Design wie Promillerechner 1.3.15: flache Abschnitte, Leiste unten mit 4 Reitern, Rahmen-Erkennung für die Claude-App (nur Optik)
 
 **0.5.0 (19.12.2026)** iOS-Design nach Vorlage (wie Promillerechner), nur Optik
