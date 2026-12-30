@@ -24,7 +24,7 @@ jobs:
       - name: Nur die Web-App-Dateien einpacken
         run: |
           mkdir _site
-          cp index.html _site/
+          cp index.html health.js _site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
