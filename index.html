@@ -210,12 +210,6 @@ header .s{margin-top:6px}
 <section class="abschnitt einst" id="sec-einst" aria-label="Einstellungen">
   <h2>Einstellungen</h2>
   <p class="klein">Löscht auf diesem Gerät alles, was die Apps unter skircheis-dot.github.io gespeichert haben: Promillerechner, Resteverwerter, Trainingsplan. Daten in einer verbundenen Cloud (z. B. Dropbox beim Promillerechner) bleiben dort.</p>
-  <h3 style="margin-top:8px">Apple Health (optional)</h3>
-  <p class="klein">Lade die ZIP-Dateien aus „Simple Health Export CSV“ (Quantities, Categories, Workouts). Der Hub nimmt daraus Schritte, Schlaf, Ruhepuls, HRV, Gewicht und Workouts der letzten 120 Tage. Die Dateien werden nur in diesem Browser gelesen und nirgends hochgeladen.</p>
-  <label class="neben" style="margin:12px 0 0;color:var(--text)"><input type="file" id="hl-datei" accept=".zip,.csv" multiple class="vh">Health-Export laden</label>
-  <p class="klein" id="hl-status" style="margin-top:8px"></p>
-  <button type="button" class="link-knopf" id="hl-weg" hidden>Health-Daten entfernen</button>
-  <h3 style="margin-top:20px">Alle Daten</h3>
   <button type="button" class="gefahr" id="weg">Alle Daten löschen</button>
   <div class="frage" id="frage" hidden>
    <b>Wirklich alles löschen?</b>
@@ -312,18 +306,6 @@ document.getElementById("tiles").innerHTML=APPS.map(a=>`
   </div>
  </article>`).join("");
 
-// Apple Health (optional, nur lokal importiert)
-const HL=read("lifehub_health");
-if(HL&&HL.days){
- const hd=k=>HL.days[k]||{};
- const last=Object.keys(HL.days).sort().pop();
- const n7=[...Array(7)].map((_,i)=>dkey(new Date(now-(i+1)*864e5)));
- const avg=(f,ks)=>{const v=ks.map(k=>hd(k)[f]).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
- const st=avg("steps",n7), sl=hd(dkey(now)).sleep??hd(last).sleep;
- if(st!=null)stats.push({a:"#ff2d55",l:"Schritte",v:de(st),u:"Schnitt der letzten 7 Tage (Health)"});
- if(sl!=null)stats.push({a:"#5e5ce6",l:"Schlaf zuletzt",v:(sl/60).toLocaleString("de-DE",{maximumFractionDigits:1})+" h",u:"Letzte erfasste Nacht (Health)"});
- const rh=avg("rhr",n7);if(rh!=null)stats.push({a:"#ff2d55",l:"Ruhepuls",v:de(rh),u:"Schnitt 7 Tage, Schläge pro Minute"});
-}
 document.getElementById("stats").innerHTML=stats.length?stats.map(s=>`<div class="stat" style="--a:${s.a}"><div class="k-t">${esc(s.l)}</div><div class="k-z">${esc(s.v)}</div><div class="k-s">${esc(s.u)}</div></div>`).join("")
  :`<div class="stat" style="--a:var(--rand)"><div class="k-t">Noch keine Daten</div><div class="k-z">–</div><div class="k-s">Sobald du eine der Apps auf diesem Gerät benutzt, erscheinen hier ihre Zahlen.</span></div>`;
 
@@ -395,31 +377,6 @@ if(tp&&Array.isArray(tp.verlauf)){
  add(W,"#2f54ff","Training",z?`${wo.length} von ${z} Einheiten${offen>0?`, noch ${offen} offen`:", Ziel erreicht"}.`:`${wo.length} Einheiten diese Woche.`,[["Verlauf",TP]]);
 }
 
-// Apple Health im Briefing
-if(HL&&HL.days){
- const hd=k=>HL.days[k]||{}, ks=Object.keys(HL.days).sort(), last=ks[ks.length-1];
- const alt=last<dkey(new Date(now-2*864e5));
- const tag=k=>dkey(new Date(k));
- const vor=n=>[...Array(n)].map((_,i)=>dkey(new Date(now-(i+1)*864e5)));
- const avg=(f,list)=>{const v=list.map(k=>hd(k)[f]).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
- const sl=hd(dkey(now)).sleep, rh7=avg("rhr",vor(3)), rh30=avg("rhr",vor(30)), hrv3=avg("hrv",vor(3)), hrv30=avg("hrv",vor(30));
- const std=m=>(m/60).toLocaleString("de-DE",{maximumFractionDigits:1});
- if(alt)add(H,"#8e8e93","Apple Health",`Die Health-Daten sind vom ${new Date(last).toLocaleDateString("de-DE",{day:"numeric",month:"long"})}. Für aktuelle Hinweise lade einen neuen Export.`,[]);
- else{
-  if(sl!=null)add(H,"#5e5ce6","Schlaf",`Letzte Nacht ${std(sl)} Stunden. ${sl<360?"Eher wenig, plan heute keine harte Einheit und geh früher ins Bett.":sl<420?"Okay, etwas mehr wäre gut.":"Gut ausgeschlafen."}`,[]);
-  if(rh7!=null&&rh30!=null&&rh7>rh30+5)add(H,"#ff2d55","Erholung",`Dein Ruhepuls liegt mit ${de(rh7)} deutlich über deinem Schnitt (${de(rh30)}). Das kann auf Stress, wenig Schlaf, Alkohol oder einen Infekt hindeuten. Heute lieber locker.`,[]);
-  else if(hrv3!=null&&hrv30!=null&&hrv3<hrv30*.8)add(H,"#ff2d55","Erholung",`Deine Herzfrequenzvariabilität ist niedriger als sonst (${de(hrv3)} statt ${de(hrv30)} ms). Gönn dir heute eher Erholung.`,[]);
-  const g=hd(dkey(new Date(now-864e5))).steps;
-  if(g!=null)add(H,"#ff2d55","Bewegung",`Gestern ${de(g)} Schritte. ${g<5000?"Heute ein Spaziergang würde gut tun.":g<8000?"Ein bisschen mehr geht.":"Stark."}`,[]);
- }
- const wk=wochenTage.filter(k=>k<today);
- const ws=avg("steps",wk), wsl=avg("sleep",wochenTage.filter(k=>k<=today));
- const wo=(HL.workouts||[]).filter(w=>w.d>=dkey(mo));
- if(ws!=null||wsl!=null)add(W,"#5e5ce6","Schlaf und Schritte",[wsl!=null?`Im Schnitt ${std(wsl)} h Schlaf`:"",ws!=null?`${de(ws)} Schritte pro Tag`:""].filter(Boolean).join(", ")+".",[]);
- if(wo.length)add(W,"#ff2d55","Workouts (Health)",`${wo.length} Workout${wo.length>1?"s":""}, zusammen ${de(wo.reduce((s,w)=>s+(w.min||0),0))} Minuten: ${[...new Set(wo.map(w=>w.t))].join(", ")}.`,[]);
- const ww=ks.filter(k=>k>=dkey(new Date(now-14*864e5))&&hd(k).w!=null);
- if(ww.length>=2&&!W.some(b=>b.t==="Gewicht")){const d=hd(ww[ww.length-1]).w-hd(ww[0]).w;add(W,"#ff2d55","Gewicht",`${d>0?"+":""}${d.toLocaleString("de-DE",{maximumFractionDigits:1})} kg in 14 Tagen (Health).`,[]);}
-}
 const draw=(arr,leer)=>arr.length?arr.map(b=>`<li style="--a:${b.c}"><span class="tile"><i></i></span><span class="t"><span class="bt">${esc(b.t)}</span><span class="bx">${b.x.startsWith("<span id=")?b.x.replace(/>([^<]*)</,(m,t)=>">"+esc(t)+"<"):esc(b.x)}</span>${b.l.length?`<span class="bl">${b.l.map(([t,u])=>`<a class="link-knopf" href="${u}">${esc(t)} ›</a>`).join("")}</span>`:""}</li>`).join(""):`<li style="--a:var(--line)"><span class="bx">${leer}</span></li>`;
 document.getElementById("br-heute").innerHTML=draw(H,"Noch keine Daten auf diesem Gerät. Benutz die Apps, dann steht hier dein Tag.");
 document.getElementById("br-woche").innerHTML=draw(W,"Noch keine Daten für diese Woche.");
@@ -430,56 +387,8 @@ seg.addEventListener("click",e=>{const b=e.target.closest("button");if(b)zeig(b.
 zeig(now.getDay()===0||now.getDay()===1&&h<12?"woche":"heute");
 }
 
-// Apple-Health-Import (Simple Health Export CSV). Alles bleibt in diesem Browser.
-{
-const $=i=>document.getElementById(i), stat=t=>$("hl-status").textContent=t;
-const zeig=()=>{const h=read("lifehub_health");$("hl-weg").hidden=!h;if(h)stat(`Geladen am ${new Date(h.at).toLocaleDateString("de-DE")}, Daten bis ${new Date(Object.keys(h.days).sort().pop()||h.at).toLocaleDateString("de-DE")}.`);else stat("Noch nichts geladen.")};
-zeig();
-const csvZeile=l=>{const o=[];let f="",q=false;for(let i=0;i<l.length;i++){const c=l[i];if(q){if(c==='"'){if(l[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===","){o.push(f);f=""}else f+=c}o.push(f);return o};
-const datum=s=>new Date(s.replace(" ","T").replace(/ ([+-]\d\d)(\d\d)$/,"$1:$2"));
-const TYPEN={StepCount:"steps",ActiveEnergyBurned:"kcal",AppleExerciseTime:"ex",RestingHeartRate:"rhr",HeartRateVariabilitySDNN:"hrv",BodyMass:"w",SleepAnalysis:"sleep"};
-const DE={Walking:"Gehen",Running:"Laufen",Cycling:"Radfahren",Swimming:"Schwimmen",Hiking:"Wandern",Rowing:"Rudern",FunctionalStrengthTraining:"Krafttraining",TraditionalStrengthTraining:"Krafttraining",HighIntensityIntervalTraining:"HIIT",CoreTraining:"Core",CrossTraining:"Cross-Training",PaddleSports:"Paddeln",Yoga:"Yoga",Other:"Sonstiges"};
-function welcher(name){if(/HKWorkoutActivityType/.test(name))return"workout";const m=name.match(/HK(?:Quantity|Category)TypeIdentifier([A-Za-z]+)_/);return m&&TYPEN[m[1]]?m[1]:null}
-function verarbeite(name,text,acc){
- const art=welcher(name);if(!art)return;
- const L=text.split(/\r?\n/);let i=0;if(L[0].startsWith("sep="))i++;const head=csvZeile(L[i++]);const ix=k=>head.indexOf(k);
- const iS=ix("startDate"),iE=ix("endDate"),iV=ix("value"),iSrc=ix("sourceName");
- const grenze=Date.now()-120*864e5;
- if(art==="workout"){const iA=ix("activityType"),iD=ix("duration"),iU=ix("durationUnit");
-  for(;i<L.length;i++){if(!L[i])continue;const c=csvZeile(L[i]),s=datum(c[iS]);if(!(s>=grenze))continue;let d=+c[iD]||0;if(/min/.test(c[iU]||""))d*=60;acc.workouts.push({d:dkey(s),t:DE[c[iA]]||c[iA]||"Workout",min:Math.round(d/60)})}return}
- const f=TYPEN[art];
- for(;i<L.length;i++){if(!L[i])continue;const c=csvZeile(L[i]),s=datum(c[iS]),e=datum(c[iE]);if(!(e>=grenze))continue;
-  if(f==="sleep"){if(!/^asleep/.test(c[iV]))continue;const k=dkey(e),src=c[iSrc];const x=acc.sl[k]||(acc.sl[k]={});x[src]=(x[src]||0)+(e-s)/6e4;continue}
-  const v=+c[iV];if(!isFinite(v))continue;const k=dkey(s);
-  if(f==="steps"||f==="kcal"||f==="ex"){const x=acc.sum[f][k]||(acc.sum[f][k]={});const src=c[iSrc];x[src]=(x[src]||0)+v}
-  else{const x=acc.avg[f][k]||(acc.avg[f][k]=[0,0]);x[0]+=v;x[1]++}}
-}
-async function lade(files){
- const acc={sum:{steps:{},kcal:{},ex:{}},avg:{rhr:{},hrv:{},w:{}},sl:{},workouts:[]};let n=0;
- for(const file of files){
-  if(/\.zip$/i.test(file.name)){
-   stat("Lade Entpacker …");
-   if(!window.JSZip)await new Promise((ok,err)=>{const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js";s.onload=ok;s.onerror=err;document.head.append(s)});
-   const z=await JSZip.loadAsync(file);
-   for(const e of Object.values(z.files)){if(e.dir||!welcher(e.name.split("/").pop()))continue;stat(`Lese ${e.name.split("/").pop().split("_")[0].replace(/^HK\w+?Identifier|^HKWorkoutActivityType/,"")} …`);verarbeite(e.name.split("/").pop(),await e.async("string"),acc);n++;await new Promise(r=>setTimeout(r))}
-  }else if(welcher(file.name)){verarbeite(file.name,await file.text(),acc);n++}
- }
- if(!n){stat("In den Dateien war nichts dabei, was der Hub kennt. Lade die ZIPs aus Simple Health Export CSV.");return}
- const alt=read("lifehub_health")||{days:{},workouts:[]}, days=alt.days||{};
- const setz=(k,f,v)=>{(days[k]||(days[k]={}))[f]=v};
- for(const f in acc.sum)for(const k in acc.sum[f])setz(k,f,Math.round(Math.max(...Object.values(acc.sum[f][k]))));
- for(const f in acc.avg)for(const k in acc.avg[f]){const[a,c]=acc.avg[f][k];setz(k,f,Math.round(a/c*10)/10)}
- for(const k in acc.sl)setz(k,"sleep",Math.round(Math.max(...Object.values(acc.sl[k]))));
- const grenze=dkey(new Date(Date.now()-120*864e5));for(const k in days)if(k<grenze)delete days[k];
- const wos=acc.workouts.length?acc.workouts:(alt.workouts||[]);
- try{localStorage.setItem("lifehub_health",JSON.stringify({at:Date.now(),days,workouts:wos}))}catch(e){stat("Speichern hat nicht geklappt, der Browser-Speicher ist voll.");return}
- stat("Fertig, lade neu …");location.reload();
-}
-$("hl-datei").addEventListener("change",e=>{const f=[...e.target.files];if(f.length)lade(f).catch(()=>stat("Die Datei ließ sich nicht lesen."));e.target.value=""});
-$("hl-weg").addEventListener("click",()=>{try{localStorage.removeItem("lifehub_health")}catch(e){}location.reload()});
-}
 // Alle Daten löschen (nur dieses Gerät, alles unter dieser Adresse)
-const NAMEN={promillerechner:"Promillerechner",rv1:"Resteverwerter",["rv-diary"]:"Resteverwerter (Tagebuch)",trainingsplan_v1:"Trainingsplan",lifehub_health:"Apple-Health-Import"};
+const NAMEN={promillerechner:"Promillerechner",rv1:"Resteverwerter",["rv-diary"]:"Resteverwerter (Tagebuch)",trainingsplan_v1:"Trainingsplan"};
 const $=i=>document.getElementById(i);
 $("weg").addEventListener("click",()=>{
  let keys=[];try{keys=Object.keys(localStorage)}catch(e){}
